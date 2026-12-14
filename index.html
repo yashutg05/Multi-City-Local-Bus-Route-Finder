@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-City Local Buses Route Finder</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        #map-container {
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        #map {
+            width: 100%;
+            height: 380px;
+            border-radius: 12px;
+            border: 1px solid #cbd5e1;
+            z-index: 1;
+        }
+    </style>
+</head>
+
+<body class="home-page">
+
+    <section class="search-card">
+
+        <h2>Find Your Bus</h2>
+
+        <form id="routeForm" action="/results" method="GET">
+
+            <label for="city">Select City</label>
+
+            <select id="city" name="city" required>
+                <option value="">Choose your city</option>
+                <option value="Davangere">Davangere</option>
+                <option value="Mysuru">Mysuru</option>
+                <option value="Bengaluru">Bengaluru</option>
+                <option value="Hyderabad">Hyderabad</option>
+                <option value="Chennai">Chennai</option>
+                <option value="Amaravati">Amaravati</option>
+            </select>
+
+            <input
+                type="text"
+                id="from"
+                name="from"
+                list="fromOptions"
+                placeholder="Type starting bus stop"
+                required
+                autocomplete="off"
+            >
+            <datalist id="fromOptions"></datalist>
+
+            <input
+                type="text"
+                id="to"
+                name="to"
+                list="toOptions"
+                placeholder="Type destination"
+                required
+                autocomplete="off"
+            >
+            <datalist id="toOptions"></datalist>
+
+            <button type="submit">Search Bus</button>
+
+        </form>
+
+        <div id="result"></div>
+
+        <!-- Leaflet Map -->
+        <div id="map-container">
+            <div id="map"></div>
+        </div>
+
+    </section>
+
+    <!-- Your existing script -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        const CITY_MAPS = {
+            Bengaluru: {
+                label: "Bengaluru (BMTC)",
+                center: [12.9716, 77.5946],
+                zoom: 11,
+                color: "#1d4ed8",
+                stops: [
+                    { name: "Majestic (KBS)", coords: [12.9767, 77.5713] },
+                    { name: "Silk Board", coords: [12.9172, 77.6228] },
+                    { name: "Electronic City", coords: [12.8452, 77.6602] },
+                    { name: "ITPL Whitefield", coords: [12.9855, 77.7363] },
+                    { name: "Hebbal", coords: [13.0358, 77.5970] },
+                    { name: "Kempegowda Intl Airport", coords: [13.1986, 77.7066] }
+                ]
+            },
+            Hyderabad: {
+                label: "Hyderabad (TGSRTC)",
+                center: [17.3850, 78.4867],
+                zoom: 11,
+                color: "#b91c1c",
+                stops: [
+                    { name: "Secunderabad", coords: [17.4399, 78.4983] },
+                    { name: "Ameerpet", coords: [17.4375, 78.4483] },
+                    { name: "HITEC City", coords: [17.4435, 78.3772] },
+                    { name: "Gachibowli", coords: [17.4401, 78.3489] },
+                    { name: "Koti", coords: [17.3840, 78.4836] },
+                    { name: "LB Nagar", coords: [17.3457, 78.5522] }
+                ]
+            },
+            Chennai: {
+                label: "Chennai (MTC)",
+                center: [13.0827, 80.2707],
+                zoom: 11,
+                color: "#047857",
+                stops: [
+                    { name: "CMBT Koyambedu", coords: [13.0694, 80.2059] },
+                    { name: "T. Nagar", coords: [13.0418, 80.2341] },
+                    { name: "Central Station", coords: [13.0827, 80.2750] },
+                    { name: "Guindy", coords: [13.0067, 80.2206] },
+                    { name: "Adyar", coords: [13.0012, 80.2565] },
+                    { name: "Tambaram", coords: [12.9249, 80.1000] }
+                ]
+            },
+            Amaravati: {
+                label: "Amaravati (APSRTC CRDA)",
+                center: [16.4600, 80.5500],
+                zoom: 11,
+                color: "#d97706",
+                stops: [
+                    { name: "Vijayawada PNBS", coords: [16.5062, 80.6185] },
+                    { name: "Velagapudi Secretariat", coords: [16.5131, 80.5165] },
+                    { name: "Mangalagiri", coords: [16.4307, 80.5687] },
+                    { name: "Guntur Bus Stand", coords: [16.3067, 80.4365] },
+                    { name: "Benz Circle", coords: [16.4997, 80.6561] }
+                ]
+            },
+            Mysuru: {
+                label: "Mysuru (KSRTC)",
+                center: [12.3100, 76.6400],
+                zoom: 12,
+                color: "#7c3aed",
+                stops: [
+                    { name: "City Bus Stand (CBS)", coords: [12.3072, 76.6525] },
+                    { name: "Mysuru Palace", coords: [12.3051, 76.6552] },
+                    { name: "Infosys Campus", coords: [12.3569, 76.5973] },
+                    { name: "Chamundi Hill", coords: [12.2724, 76.6707] },
+                    { name: "KRS Brindavan Gardens", coords: [12.4216, 76.5728] }
+                ]
+            },
+            Davangere: {
+                label: "Davangere City Bus",
+                center: [14.4644, 75.9218],
+                zoom: 13,
+                color: "#0284c7",
+                stops: [
+                    { name: "KSRTC Bus Stand", coords: [14.4663, 75.9242] },
+                    { name: "Railway Station", coords: [14.4694, 75.9225] },
+                    { name: "Jayadeva Circle", coords: [14.4641, 75.9209] },
+                    { name: "Vidyanagar", coords: [14.4488, 75.9154] },
+                    { name: "BIET College", coords: [14.4446, 75.9016] }
+                ]
+            }
+        };
+
+        // Initialize map centered on South India
+        const map = L.map("map").setView([14.5, 77.5], 6);
+
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "© OpenStreetMap contributors"
+        }).addTo(map);
+
+        const markersLayer = L.layerGroup().addTo(map);
+
+        function updateCityMap(cityName) {
+    markersLayer.clearLayers();
+    const fromList = document.getElementById("fromOptions");
+    const toList = document.getElementById("toOptions");
+    const city = CITY_MAPS[cityName];
+
+    if (!city) {
+        map.flyTo([14.5, 77.5], 6, { duration: 0.8 });
+        fromList.innerHTML = "";
+        toList.innerHTML = "";
+        return;
+    }
+
+    map.flyTo(city.center, city.zoom, { duration: 1.0 });
+
+    // Populate the starting stop & destination datalist options
+    const optionsHtml = city.stops
+        .map((stop) => `<option value="${stop.name}">`)
+        .join("");
+    fromList.innerHTML = optionsHtml;
+    toList.innerHTML = optionsHtml;
+
+    // Plot map markers
+    city.stops.forEach((stop) => {
+        L.circleMarker(stop.coords, {
+            radius: 8,
+            fillColor: city.color,
+            color: "#ffffff",
+            weight: 2,
+            fillOpacity: 0.95
+        })
+            .bindPopup(`<strong>${stop.name}</strong><br>${city.label}`)
+            .addTo(markersLayer);
+    });
+}
+
+        function updateCityMap(cityName) {
+            markersLayer.clearLayers();
+            const city = CITY_MAPS[cityName];
+
+            if (!city) {
+                map.flyTo([14.5, 77.5], 6, { duration: 0.8 });
+                return;
+            }
+
+            map.flyTo(city.center, city.zoom, { duration: 1.0 });
+
+            city.stops.forEach((stop) => {
+                L.circleMarker(stop.coords, {
+                    radius: 8,
+                    fillColor: city.color,
+                    color: "#ffffff",
+                    weight: 2,
+                    fillOpacity: 0.95
+                })
+                    .bindPopup(`<strong>${stop.name}</strong><br>${city.label}`)
+                    .addTo(markersLayer);
+            });
+        }
+
+        // Hook into your existing city dropdown without overriding script.js
+        const cityDropdown = document.getElementById("city");
+        cityDropdown.addEventListener("change", (e) => {
+            updateCityMap(e.target.value);
+        });
+    </script>
+
+</body>
+
+</html>

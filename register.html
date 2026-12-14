@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Register - Davangere Bus Finder</title>
+
+    <link rel="stylesheet"href="{{ url_for('static',filename='style.css')}}">
+    
+</head>
+
+<body>
+
+    <section class="search-card login-card">
+
+        <h2>Create Account</h2>
+
+        <p>Join Davangere Local Bus Route Finder</p>
+
+        {% with messages = get_flashed_messages() %}
+            {% for messages in messages %}
+              <p>{{ messages }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        <form id="registerForm" method="POST" action="{{ url_for('register')}}">
+
+            <label for="name">Full Name</label>
+            <input type="text" id="name" name="name"
+                placeholder="Enter your name" required>
+
+            <label for="regEmail">Email Address</label>
+            <input type="email" id="regEmail" name="regEmail"
+                placeholder="Enter your email" required>
+
+            <label for="regPassword">Create Password</label>
+            <input type="password" id="regPassword" name="regPassword"
+                placeholder="Create a password" required>
+
+            <label for="confirmPassword">Confirm Password</label>
+            <input type="password" id="confirmPassword" name="confirmPassword"
+                placeholder="Confirm your password" required>
+
+            <button type="submit">Register</button>
+
+        </form>
+
+        <p>Already have an account?
+            <a href="login.html">Login here</a>
+        </p>
+
+        <div id="registerMessage"></div>
+
+    </section>
+
+</body>
+</html>

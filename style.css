@@ -1,0 +1,134 @@
+/* Overall webpage design*/
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #090101;
+    margin: 0;
+    padding: 0;
+}
+
+/* Main heading */
+
+h1 {
+    color: #f8f1f7;
+    text-align: center;
+    margin-top: 50px;
+}
+
+/* Paragraph */
+
+p {
+    color: #210aef;
+    text-align: center;
+    font-size: 18px;
+}
+
+/* Bus search card */
+
+.search-card {
+    background-color: rgb(234, 234, 239);
+
+    width: 400px;
+
+    margin: 40px auto;
+
+    padding: 25px;
+
+    border: 1px solid #dddddd;
+
+    border-radius: 12px;
+}
+
+/* Search card heading */
+
+.search-card h2 {
+    color: #1565c0;
+    text-align: center;
+}
+
+/* Input fields */
+
+.search-card input {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    margin-bottom: 15px;
+    box-sizing: border-box;
+}
+
+/* Search button */
+
+.search-card button {
+    background-color: #1565c0;
+    color: white;
+    padding: 12px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.login-card {
+    margin-top: 100px;
+}
+
+.login-card input {
+    display: block;
+}
+
+.login-card button {
+    width: 100%;
+    margin-top: 15px;
+}
+
+.login-card a {
+    color: #1565c0;
+    text-decoration: none;
+}
+
+/*City Selection styling */
+
+.search-card label[for="city"] {
+    font-size: 20px;
+    font-weight: bold;
+    margin-right: 10px;
+}
+
+.search-card select {
+    font-size: 18px;
+    padding: 10px 15px;
+    width: 220px;
+    border: 1px solid #cccccc;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+/* Homepage background */
+
+.home-page {
+    background-color: #090101;
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    min-height: 100vh;
+}
+
+/* Search card */
+
+.home-page .search-card {
+    background: rgba(255, 255, 255, 0.94);
+    padding: 40px;
+    border-radius: 22px;
+    max-width: 650px;
+    margin: 70px auto;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+    backdrop-filter: blur(8px);
+}
+
+.home-page  .search-card h2 {
+    font-size: 30px;
+    color: #12345a;
+    text-align: center;
+    margin-bottom: 30px;
+}

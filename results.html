@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Multi-City Bus Route Results</title>
+
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        body {
+            margin: 0;
+            padding: 25px;
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+        }
+
+        h1 {
+            text-align: center;
+            color: #183b56;
+        }
+
+        .route-heading {
+            text-align: center;
+            color: #444;
+        }
+
+        .results-container {
+            display: flex;
+            gap: 25px;
+            margin-top: 25px;
+            align-items: flex-start;
+        }
+
+        .bus-details {
+            width: 35%;
+        }
+
+        .bus-card {
+            background: white;
+            padding: 18px;
+            margin-bottom: 18px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000015;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .bus-card:hover,
+        .bus-card.active {
+            border-color: #176b55;
+        }
+
+        .bus-card h3 {
+            color: #176b55;
+            margin-top: 0;
+        }
+
+        .route-map {
+            width: 65%;
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+        }
+
+        #map {
+            height: 500px;
+            width: 100%;
+            border-radius: 10px;
+        }
+
+        .stop-list {
+            background: white;
+            padding: 18px;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+
+        .stop-list li {
+            margin: 10px 0;
+        }
+
+        .message {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        @media (max-width: 750px) {
+            .results-container {
+                flex-direction: column;
+            }
+
+            .bus-details,
+            .route-map {
+                width: auto;
+            }
+        }
+    </style>
+</head>
+
+<body 
+    data-city="{{ city }}"
+    data-start="{{ start }}"
+    data-destination="{{ destination }}"
+    >
+
+    <h1>Available Buses</h1>
+
+    <h3 class="route-heading">
+        City: {{ city }}
+    </h3>
+
+    <h3 class="route-heading">
+        Route: {{ start }} → {{ destination }}
+    </h3>
+
+    <div class="results-container">
+
+        <!-- BUS DETAILS -->
+        <section class="bus-details">
+
+            <h2>Bus Details</h2>
+
+            <div id="busResults"></div>
+
+        </section>
+
+
+        <!-- ROUTE MAP -->
+        <section class="route-map">
+
+            <h2>Route Map</h2>
+
+            <div id="map"></div>
+
+        </section>
+
+    </div>
+
+
+    <!-- INTERMEDIATE STOPS -->
+    <section class="stop-list">
+
+        <h2>Bus Stops</h2>
+
+        <ol id="stops"></ol>
+
+    </section>
+
+
+    <!-- LEAFLET MAP -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+
+    <script>
+
+    // SELECTED CITY AND ROUTE
+
+    const selectedCity = document.body.dataset.city;
+    const selectedStart = document.body.dataset.start;
+    const selectedDestination = document.body.dataset.destination;
+
+
+    // =================================================
+    // 1. MAP COORDINATES
+    // Approximate demonstration coordinates
+    // =================================================
+
+    const coordinates = {
+
+        // DAVANGERE
+
+        "Railway Station": [14.46798, 75.91957],
+        "Ratnamma College": [14.46410, 75.91910],
+        "Vidhyarthi Bhavan": [14.46060, 75.91880],
+        "Mothi Veerappa College": [14.45590, 75.91820],
+        "Gundi Choultry": [14.45470, 75.91700],
+        "Bapuji Dental College": [14.45351, 75.91605],
+        "UBDT College": [14.45252, 75.91795],
+
+        "Bapuji Nagar": [14.4610, 75.9230],
+        "Nutana College": [14.4650, 75.9250],
+        "Bus Stand": [14.4660, 75.9210],
+        "BIET Road": [14.4500, 75.9200],
+
+
+        // MYSURU
+
+        "Mysuru City Bus Stand": [12.3051, 76.6551],
+
+        "Metagalli": [12.3420, 76.6570],
+        "Pump House": [12.3260, 76.6540],
+        "Hardinge Circle": [12.3050, 76.6490],
+        "KRS Dam": [12.4240, 76.5720],
+
+        "Nazarbad": [12.3020, 76.6650],
+        "Nanju Malige": [12.3070, 76.6630],
+        "Sterling Talkies": [12.3090, 76.6530],
+        "JP Nagar": [12.2790, 76.6350],
+
+        "Mysore Palace": [12.3050, 76.6550],
+        "Gayathri Devi Temple": [12.3150, 76.6650],
+        "Gandhivana": [12.2910, 76.6510],
+        "Mysore Zoo": [12.2990, 76.6650],
+
+        "Tavarekatte": [12.2720, 76.6730],
+        "Nanjangud": [12.1190, 76.6830],
+        "Suttur": [12.2000, 76.7000],
+        "Chamundi Hills": [12.2720, 76.6700],
+
+
+        // HYDERABAD
+
+        "MGBS": [17.3780, 78.4800],
+        "Barkatpura": [17.3950, 78.4960],
+        "Chadarghat": [17.3790, 78.4930],
+        "Fever Hospital": [17.3980, 78.4980],
+        "Secunderabad": [17.4399, 78.4983],
+
+        "Gowliguda": [17.3740, 78.4810],
+        "Afzalgunj": [17.3720, 78.4780],
+        "Nayapul": [17.3700, 78.4750],
+        "Charminar": [17.3616, 78.4747],
+
+        "Osmangunj": [17.3770, 78.4740],
+        "Gandhi Bhavan": [17.3850, 78.4760],
+        "Lakdikapul": [17.4000, 78.4690],
+        "Mehdipatnam": [17.3930, 78.4250],
+
+        "Azampura": [17.3740, 78.4930],
+        "Nalgonda": [17.3740, 78.4970],
+        "Malakpet bazar": [17.3730, 78.5000],
+        "Dilsukhnagar": [17.3687, 78.5247],
+
+        "Golnaka": [17.3910, 78.5050],
+        "Amberpet": [17.3910, 78.5120],
+        "Modern Foods": [17.3950, 78.5140],
+        "Uppal": [17.4050, 78.5590],
+
+        "Nampally": [17.3850, 78.4740],
+        "Ameerpet": [17.4370, 78.4480],
+        "Moosapet": [17.4670, 78.4230],
+        "Kukatpally": [17.4849, 78.4138]
+
+    };
+
+
+    // =================================================
+    // 2. ALL CITY BUS DATA
+    // =================================================
+
+    const buses = {
+
+
+        // DAVANGERE
+
+        Davangere: [
+
+            // Existing buses from your project screenshot
+
+            {
+                number: "City Bus 1",
+                type: "Government",
+                stops: [
+                    "Railway Station",
+                    "Bapuji Nagar"
+                ]
+            },
+
+            {
+                number: "City Bus 2",
+                type: "Private",
+                stops: [
+                    "Railway Station",
+                    "Nutana College"
+                ]
+            },
+
+            {
+                number: "City Bus 3",
+                type: "Private",
+                stops: [
+                    "Bus Stand",
+                    "BIET Road"
+                ]
+            },
+
+            // Previously supplied seven-stop demo route
+
+            {
+                number: "G-01",
+                type: "Government",
+                stops: [
+                    "Railway Station",
+                    "Ratnamma College",
+                    "Vidhyarthi Bhavan",
+                    "Mothi Veerappa College",
+                    "Gundi Choultry",
+                    "Bapuji Dental College",
+                    "UBDT College"
+                ]
+            },
+
+            {
+                number: "P-01",
+                type: "Private",
+                stops: [
+                    "Railway Station",
+                    "Ratnamma College",
+                    "Vidhyarthi Bhavan",
+                    "Mothi Veerappa College",
+                    "Gundi Choultry",
+                    "Bapuji Dental College",
+                    "UBDT College"
+                ]
+            }
+
+        ],
+
+
+        // MYSURU
+
+        Mysuru: [
+
+            // FOUR BUSES PROVIDED BY YOU
+
+            {
+                number: "8",
+                type: "Local Bus",
+                stops: [
+                    "Mysuru City Bus Stand",
+                    "Metagalli",
+                    "Pump House",
+                    "Hardinge Circle",
+                    "KRS Dam"
+                ]
+            },
+
+            {
+                number: "5",
+                type: "Local Bus",
+                stops: [
+                    "Mysuru City Bus Stand",
+                    "Nazarbad",
+                    "Nanju Malige",
+                    "Sterling Talkies",
+                    "JP Nagar"
+                ]
+            },
+
+            {
+                number: "4",
+                type: "Local Bus",
+                stops: [
+                    "Mysuru City Bus Stand",
+                    "Mysore Palace",
+                    "Gayathri Devi Temple",
+                    "Gandhivana",
+                    "Mysore Zoo"
+                ]
+            },
+
+            {
+                number: "6",
+                type: "Local Bus",
+                stops: [
+                    "Mysuru City Bus Stand",
+                    "Tavarekatte",
+                    "Nanjangud",
+                    "Suttur",
+                    "Chamundi Hills"
+                ]
+            },
+],
+
+
+        // HYDERABAD
+
+        Hyderabad: [
+
+            // SIX BUSES PROVIDED BY YOU
+
+            {
+                number: "71D",
+                type: "Local Bus",
+                stops: [
+                    "MGBS",
+                    "Barkatpura",
+                    "Chadarghat",
+                    "Fever Hospital",
+                    "Secunderabad"
+                ]
+            },
+
+            {
+                number: "69C",
+                type: "Local Bus",
+                stops: [
+                    "MGBS",
+                    "Gowliguda",
+                    "Afzalgunj",
+                    "Nayapul",
+                    "Charminar"
+                ]
+            },
+
+            {
+                number: "54A",
+                type: "Local Bus",
+                stops: [
+                    "MGBS",
+                    "Osmangunj",
+                    "Gandhi Bhavan",
+                    "Lakdikapul",
+                    "Mehdipatnam"
+                ]
+            },
+
+            {
+                number: "68H",
+                type: "Local Bus",
+                stops: [
+                    "MGBS",
+                    "Azampura",
+                    "Nalgonda",
+                    "Malakpet bazar",
+                    "Dilsukhnagar"
+                ]
+            },
+
+            {
+                number: "45C",
+                type: "Local Bus",
+                stops: [
+                    "MGBS",
+                    "Golnaka",
+                    "Amberpet",
+                    "Modern Foods",
+                    "Uppal"
+                ]
+            },
+
+            {
+                number: "38E",
+                type: "Local Bus",
+                stops: [
+                    "MGBS",
+                    "Nampally",
+                    "Ameerpet",
+                    "Moosapet",
+                    "Kukatpally"
+                ]
+            },
+
+
+            // FOUR ADDITIONAL DEMO BUSES
+
+            {
+                number: "72A",
+                type: "Demo Local Bus",
+                stops: [
+                    "MGBS",
+                    "Chadarghat",
+                    "Azampura",
+                    "Nalgonda",
+                    "Malakpet bazar",
+                    "Dilsukhnagar"
+                ]
+            },
+
+            {
+                number: "73B",
+                type: "Demo Local Bus",
+                stops: [
+                    "MGBS",
+                    "Gowliguda",
+                    "Afzalgunj",
+                    "Nayapul",
+                    "Charminar"
+                ]
+            },
+
+            {
+                number: "74C",
+                type: "Demo Local Bus",
+                stops: [
+                    "MGBS",
+                    "Golnaka",
+                    "Amberpet",
+                    "Modern Foods",
+                    "Uppal"
+                ]
+            },
+
+            {
+                number: "75D",
+                type: "Demo Local Bus",
+                stops: [
+                    "MGBS",
+                    "Osmangunj",
+                    "Gandhi Bhavan",
+                    "Nampally",
+                    "Ameerpet",
+                    "Moosapet",
+                    "Kukatpally"
+                ]
+            }
+
+        ]
+
+    };
+
+
+    // =================================================
+    // 3. FIND MATCHING BUSES
+    // =================================================
+
+    const cityBuses = buses[selectedCity] || [];
+
+    const matchingBuses = cityBuses.filter(bus => {
+
+        const startIndex = bus.stops.findIndex(
+            stop => stop.toLowerCase() === selectedStart.toLowerCase()
+        );
+
+        const endIndex = bus.stops.findIndex(
+            stop => stop.toLowerCase() === selectedDestination.toLowerCase()
+        );
+
+        return startIndex !== -1 &&
+               endIndex !== -1 &&
+               startIndex < endIndex;
+
+    }).map(bus => {
+
+        const startIndex = bus.stops.findIndex(
+            stop => stop.toLowerCase() === selectedStart.toLowerCase()
+        );
+
+        const endIndex = bus.stops.findIndex(
+            stop => stop.toLowerCase() === selectedDestination.toLowerCase()
+        );
+
+        return {
+            ...bus,
+            routeStops: bus.stops.slice(
+                startIndex,
+                endIndex + 1
+            )
+        };
+
+    });
+
+
+    // =================================================
+    // 4. DISPLAY BUS DETAILS
+    // =================================================
+
+    const busResults = document.getElementById("busResults");
+    const stopList = document.getElementById("stops");
+
+    if (matchingBuses.length === 0) {
+
+        busResults.innerHTML =
+            "<div class='message'>No buses found for this route.</div>";
+
+        stopList.innerHTML =
+            "<li>No matching bus stops available.</li>";
+
+    } else {
+
+        matchingBuses.forEach((bus, index) => {
+
+            const card = document.createElement("div");
+
+            card.className = "bus-card";
+
+            const heading = document.createElement("h3");
+            heading.textContent = bus.type;
+
+            const number = document.createElement("p");
+            number.textContent = "Bus Number: " + bus.number;
+
+            const from = document.createElement("p");
+            from.textContent = "From: " + selectedStart;
+
+            const to = document.createElement("p");
+            to.textContent = "To: " + selectedDestination;
+
+            const instruction = document.createElement("small");
+            instruction.textContent = "Click to view this bus route on map";
+
+            card.append(
+                heading,
+                number,
+                from,
+                to,
+                instruction
+            );
+
+            card.addEventListener("click", function() {
+                showBusRoute(bus, card);
+            });
+
+            busResults.appendChild(card);
+
+        });
+
+
+        // =================================================
+        // 5. CREATE MAP
+        // =================================================
+
+        const map = L.map("map");
+
+        L.tileLayer(
+            "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+            {
+                attribution: "&copy; OpenStreetMap contributors"
+            }
+        ).addTo(map);
+
+
+        let routeLine;
+        let routeMarkers = [];
+
+
+        // =================================================
+        // 6. SHOW SELECTED BUS ROUTE
+        // =================================================
+
+        function showBusRoute(bus, selectedCard) {
+
+            // Remove old route line
+
+            if (routeLine) {
+                map.removeLayer(routeLine);
+            }
+
+            // Remove old markers
+
+            routeMarkers.forEach(marker => {
+                map.removeLayer(marker);
+            });
+
+            routeMarkers = [];
+
+
+            // Remove previous active card
+
+            document.querySelectorAll(".bus-card").forEach(card => {
+                card.classList.remove("active");
+            });
+
+            selectedCard.classList.add("active");
+
+
+            // Get selected route coordinates
+
+            const routeCoordinates = bus.routeStops.map(stop => {
+                return coordinates[stop];
+            });
+
+
+            // Draw route line
+
+            routeLine = L.polyline(
+                routeCoordinates,
+                {
+                    color: "blue",
+                    weight: 5
+                }
+            ).addTo(map);
+
+
+            // Add numbered markers
+
+            bus.routeStops.forEach((stop, index) => {
+
+                const marker = L.marker(
+                    coordinates[stop]
+                ).addTo(map);
+
+                marker.bindTooltip(
+                    (index + 1) + ". " + stop,
+                    {
+                        permanent: true,
+                        direction: "top"
+                    }
+                );
+
+                routeMarkers.push(marker);
+
+            });
+
+
+            // Display selected bus stops
+
+            stopList.innerHTML = "";
+
+            bus.routeStops.forEach(stop => {
+
+                const item = document.createElement("li");
+
+                item.textContent = stop;
+
+                stopList.appendChild(item);
+
+            });
+
+
+            // Zoom map to selected route
+
+            map.fitBounds(
+                routeLine.getBounds(),
+                {
+                    padding: [30, 30]
+                }
+            );
+
+        }
+
+
+        // Display first matching bus initially
+
+        const firstCard = busResults.querySelector(".bus-card");
+
+        showBusRoute(matchingBuses[0], firstCard);
+
+    }
+
+    </script>
+
+</body>
+</html>
